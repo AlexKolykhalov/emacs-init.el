@@ -187,6 +187,10 @@
    ("<f7>"  . ediff-next-difference))
   )
 
+(use-package doc-view
+  :config
+  (setq doc-view-continuous t))
+
 (use-package ibuffer
   :config
   (define-key ibuffer-mode-map [remap xah-smart-delete] 'ibuffer-mark-for-delete)
