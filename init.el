@@ -75,6 +75,26 @@
 ;; ;; fix height of *log-edit-files*
 ;; (advice-add 'log-edit-show-files :after #'my-log-edit-files-lock-height)
 
+(use-package bookmark
+  :ensure nil ; built-in, no need to download it
+  :init
+  ;; Force Emacs to generate the Bookmark List on startup
+  (setq initial-buffer-choice
+        (lambda ()
+          (bookmark-bmenu-list)
+          (get-buffer "*Bookmark List*")))
+  :config
+  (add-hook 'emacs-startup-hook
+            (lambda ()
+	      ;; Split the screen vertically
+              (split-window-right)
+	      ;; GNU Emacs in the left
+              (display-about-screen)
+	      ;; Bookmark List in the right
+              (set-window-buffer (next-window) (get-buffer "*Bookmark List*")) 
+              ;; Make the right window active
+              (select-window (next-window)))))
+
 (use-package corfu
   :ensure t
   :init
