@@ -192,9 +192,14 @@
 (use-package eglot
   :init (setq eglot-autoshutdown t)
   :mode (("\\.js\\'" . js-mode)
+	 ("\\.py\\'" . python-mode)
 	 ("\\.go\\'" . go-ts-mode))
   :hook ((js-mode . eglot-ensure)
+	 (python-mode . eglot-ensure)
+	 (python-ts-mode . eglot-ensure)
 	 (go-ts-mode . eglot-ensure))
+  :config (add-to-list 'eglot-server-programs
+		       '((python-mode python-ts-mode) . ("/home/alex2/Documents/work/python/statistic/.venv/bin/pyright-langserver" "--stdio")))
   )
 
 (use-package ediff
@@ -262,6 +267,10 @@
   )
 
 (custom-set-variables
+ ;; custom-set-variables was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
  '(auth-source-save-behavior nil)
  '(blink-cursor-mode nil)
  '(custom-enabled-themes '(ef-maris-dark))
@@ -282,5 +291,9 @@
  '(vc-annotate-background-mode t))
 
 (custom-set-faces
+ ;; custom-set-faces was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
  '(default ((t (:family "Adwaita Mono" :foundry "UKWN" :slant normal :weight regular :height 113 :width normal))))
  '(cursor ((t (:background "gold1")))))
