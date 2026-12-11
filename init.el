@@ -8,17 +8,11 @@
 (setq completion-ignore-case t)
 (setq tab-always-indent 'complete)
 
-;; Eglot
-(setq eglot-sync-connect nil)
-(setq eglot-events-buffer-config '(:size 0 :format short)) ;; disable event logging completely
-(setq eglot-max-file-watches 5000)
-(setq eglot-report-progress nil)
-(setq eglot-code-action-indications nil)
-(with-eval-after-load 'eglot
-  (add-to-list 'eglot-ignored-server-capabilities :documentOnTypeFormattingProvider)
-  (add-to-list 'eglot-ignored-server-capabilities :inlayHintProvider)
-  (add-to-list 'eglot-ignored-server-capabilities :documentHighlightProvider)
-  (add-to-list 'eglot-ignored-server-capabilities :semanticTokensProvider)
+;; Basic LSP optimization
+(setq gc-cons-threshold (* 100 1024 1024))   ; 100 МБ for garbadge collector
+(setq read-process-output-max (* 1024 1024)) ; 1 МБ reading buffer from processes
+(with-eval-after-load 'project               ; Do not scan .venv
+  (add-to-list 'project-vc-ignores "./.venv/")
   )
 
 ;; Eldoc
@@ -51,6 +45,10 @@
 	 (display-buffer-reuse-mode-window display-buffer-below-selected)
 	 (window-height . 10)
 	 (dedicated . t))
+	("\\*Python\\*"
+	 (display-buffer-reuse-mode-window display-buffer-below-selected)
+	 (window-height . 10)
+	 (dedicated . t))
 	("\\*Shell Command Output\\*"
 	 (display-buffer-reuse-mode-window display-buffer-below-selected)
 	 (window-height . 10)
@@ -65,15 +63,6 @@
      ("\$\{[^}]+\}" 0 'ef-themes-heading-4 t) "${ }")
    )
   )
-
-;; (defun my-log-edit-files-lock-height (&rest _)
-;;   (and-let* ((win (get-buffer-window "*log-edit-files*")))
-;;     (with-selected-window win
-;;       (setq-local window-size-fixed 'height)
-;;       (window-resize win (- 5 (window-height win))))))
-
-;; ;; fix height of *log-edit-files*
-;; (advice-add 'log-edit-show-files :after #'my-log-edit-files-lock-height)
 
 (use-package bookmark
   :ensure nil ; built-in, no need to download it
@@ -91,7 +80,7 @@
 	      ;; GNU Emacs in the left
               (display-about-screen)
 	      ;; Bookmark List in the right
-              (set-window-buffer (next-window) (get-buffer "*Bookmark List*")) 
+              (set-window-buffer (next-window) (get-buffer "*Bookmark List*"))
               ;; Make the right window active
               (select-window (next-window)))))
 
@@ -101,6 +90,9 @@
   (global-corfu-mode)
   (corfu-history-mode)
   :custom
+  (corfu-auto nil)           ; only by Tab
+  (corfu-cycle t)            ; cyclic iteration
+  (corfu-preselect 'prompt)  ; don't choose first element by default
   (corfu-preview-current nil)
   (corfu-on-exact-match 'show)
   :config
@@ -112,6 +104,7 @@
 
 (use-package cape
   :ensure t
+  :after eglot
   :init
   (add-to-list 'completion-at-point-functions #'cape-dabbrev)
   (add-to-list 'completion-at-point-functions #'cape-file)
@@ -119,6 +112,10 @@
   (add-to-list 'completion-at-point-functions #'cape-history)
   (add-to-list 'completion-at-point-functions #'cape-keyword)
   (add-to-list 'completion-at-point-functions #'cape-abbrev)
+  :config
+  (advice-add 'elgot-completion-at-point :around #'cape-wrap-buster)
+  (advice-add 'elgot-completion-at-point :around
+	      (lambda (orig-fn &rest args) (cape-wrap-properties orig-fn :exclusive 'no)))
   ;; Bind dedicated completion commands
   ;; Alternative prefix keys: C-c p, M-p, M-+, ...
   :bind (("C-c p p" . completion-at-point) ;; capf
@@ -190,16 +187,29 @@
   )
 
 (use-package eglot
-  :init (setq eglot-autoshutdown t)
+  :ensure nil
+  :custom
+  (eglot-autoshutdown t)
+  (eglot-sync-connect nil)
+  (eglot-events-buffer-config '(:size 0 :format short))
+  (eglot-max-file-watches 5000)
+  (eglot-report-progress nil)
+  (eglot-send-changes-idle-time 0.5)
+  (eglot-code-action-indications nil)
+  (eglot-ignored-server-capabilities
+   '(:documentOnTypeFormattingProvider
+     :documentHighlightProvider
+     :inlayHintProvider
+     :semanticTokensProvider))
   :mode (("\\.js\\'" . js-mode)
 	 ("\\.py\\'" . python-mode)
 	 ("\\.go\\'" . go-ts-mode))
   :hook ((js-mode . eglot-ensure)
-	 (python-mode . eglot-ensure)
-	 (python-ts-mode . eglot-ensure)
+	 ((python-mode python-ts-mode) . eglot-ensure)
 	 (go-ts-mode . eglot-ensure))
-  :config (add-to-list 'eglot-server-programs
-		       '((python-mode python-ts-mode) . ("/home/alex2/Documents/work/python/statistic/.venv/bin/pyright-langserver" "--stdio")))
+  :config
+  (add-to-list 'eglot-server-programs
+	       `((python-mode python-ts-mode) . ("/home/alex2/Documents/work/python/statistic/.venv/bin/pyright-langserver" "--stdio")))
   )
 
 (use-package ediff
@@ -283,6 +293,9 @@
  '(fringe-mode '(13 . 13) nil (fringe))
  '(menu-bar-mode nil)
  '(package-selected-packages '(cape cape- corfu ef-themes xah-fly-keys))
+ '(safe-local-variable-values
+   '((python-shell-interpreter
+      . "/home/alex2/Documents/work/python/statistic/.venv/bin/python")))
  '(scroll-bar-mode nil)
  '(size-indication-mode t)
  '(sql-postgres-options '("-P" "pager=off"))
